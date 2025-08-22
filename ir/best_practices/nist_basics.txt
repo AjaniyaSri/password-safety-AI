@@ -1,0 +1,4 @@
+Use long, memorable passphrases rather than short complex passwords.
+Avoid common patterns, dictionary words, repeated digits, and keyboard walks.
+Enable multi-factor authentication (MFA) wherever possible.
+Do not reuse credentials across sites. Use a password manager.

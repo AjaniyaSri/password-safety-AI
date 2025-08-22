@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  audit:
+    build: .
+    command: uvicorn services.audit.main:app --host 0.0.0.0 --port 8001
+    ports:
+      - "8001:8001"
+    volumes:
+      - .:/app
+    working_dir: /app
+
+  educator:
+    build: .
+    command: uvicorn services.educator.main:app --host 0.0.0.0 --port 8002
+    ports:
+      - "8002:8002"
+    volumes:
+      - .:/app
+    working_dir: /app
+
+  policy:
+    build: .
+    command: uvicorn services.policy.main:app --host 0.0.0.0 --port 8003
+    ports:
+      - "8003:8003"
+    volumes:
+      - .:/app
+    working_dir: /app
+
+  privacy:
+    build: .
+    command: uvicorn services.privacy.main:app --host 0.0.0.0 --port 8004
+    ports:
+      - "8004:8004"
+    volumes:
+      - .:/app
+    working_dir: /app
+
+  coordinator:
+    build: .
+    command: uvicorn services.coordinator.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+    working_dir: /app
+    depends_on:
+      - audit
+      - educator
+      - policy
+      - privacy

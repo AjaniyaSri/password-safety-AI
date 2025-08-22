@@ -1,0 +1,3 @@
+min_length: 12
+require_passphrase: true
+deny_terms: ["password", "qwerty", "12345", "admin"]

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Password Safety AI – Demo UI</title>
+  <style>
+    :root { --bg:#0b1020; --card:#121a35; --muted:#90a0c0; --text:#e8eeff; --accent:#8ab4ff; --ok:#1bb76e; --warn:#f5a524; --bad:#ef4444; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial; background: linear-gradient(180deg, #0b1020, #0f1630); color: var(--text); }
+    .container { max-width: 860px; margin: 40px auto; padding: 0 16px; }
+    h1 { font-size: 28px; margin: 0 0 4px; }
+    .sub { color: var(--muted); margin-bottom: 24px; }
+    .card { background: var(--card); border: 1px solid #1e2b59; border-radius: 16px; padding: 18px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 720px){ .grid { grid-template-columns: 2fr 1fr; } }
+    label { display: block; font-weight: 600; margin-bottom: 8px; }
+    input[type="text"], input[type="password"], textarea { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid #2b3a73; background: #0b1330; color: var(--text); outline: none; }
+    .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .btn { cursor: pointer; border: 0; border-radius: 12px; padding: 12px 16px; font-weight: 700; color: #0a0f20; background: var(--accent); }
+    .btn[disabled] { opacity: .6; cursor: not-allowed; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .badge { display: inline-block; padding: 6px 10px; border-radius: 999px; font-weight: 700; font-size: 12px; border: 1px solid rgba(255,255,255,.1); }
+    .ok { background: rgba(27,183,110,.15); color: #b9f6d0; }
+    .warn { background: rgba(245,165,36,.15); color: #ffe2b2; }
+    .bad { background: rgba(239,68,68,.15); color: #ffb3b3; }
+    pre { background: #0b1330; border: 1px solid #243169; padding: 12px; border-radius: 12px; overflow: auto; }
+    .section-title { margin: 18px 0 8px; font-size: 16px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+    .footer { text-align: center; margin-top: 26px; color: var(--muted); font-size: 12px; }
+    .spinner { width: 18px; height: 18px; border: 3px solid rgba(255,255,255,.25); border-top-color: #fff; border-radius: 50%; animation: spin .9s linear infinite; display: inline-block; vertical-align: middle; }
+    @keyframes spin{ to { transform: rotate(360deg); } }
+    .split { display:grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width:720px){ .split { grid-template-columns: 1fr 1fr; } }
+    a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Password Safety AI</h1>
+    <div class="sub">Check a <em>password idea</em> (not your real password), get policy compliance, risk insights, and tailored advice.</div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="section-title">Input</div>
+        <label for="hint">Password idea</label>
+        <input id="hint" type="text" placeholder="e.g., galaxy meadow tiny-porcupine rivers" />
+
+        <div class="split">
+          <div>
+            <label for="apikey">API key</label>
+            <input id="apikey" type="password" placeholder="dev-key" value="dev-key" />
+            <div class="muted">Header: <code>Authorization: Bearer &lt;key&gt;</code></div>
+          </div>
+          <div>
+            <label>&nbsp;</label>
+            <div class="row">
+              <input id="telemetry" type="checkbox" />
+              <label for="telemetry" style="margin:0;font-weight:500">Allow anonymous telemetry</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:14px">
+          <button id="run" class="btn">Run Audit</button>
+          <span id="status" class="muted"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Summary</div>
+        <div id="summary">Enter a password idea and click <strong>Run Audit</strong>.</div>
+      </div>
+    </div>
+
+    <div class="grid" style="margin-top:14px">
+      <div class="card">
+        <div class="section-title">Audit</div>
+        <div id="audit"></div>
+      </div>
+      <div class="card">
+        <div class="section-title">Policy</div>
+        <div id="policy"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="section-title">Educator Advice</div>
+      <div id="advice"></div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="section-title">Raw JSON</div>
+      <pre id="raw">{ }</pre>
+      <div class="row"><button id="copy" class="btn">Copy JSON</button><span id="copyStatus" class="muted"></span></div>
+    </div>
+
+    <div class="footer">If you see a CORS error, enable it in <code>services/coordinator/main.py</code> (see note in README).</div>
+  </div>
+
+  <script>
+    const el = (id)=>document.getElementById(id);
+
+    function badge(text, level){
+      const cls = level==='ok'? 'badge ok' : level==='warn'? 'badge warn' : 'badge bad';
+      return `<span class="${cls}">${text}</span>`;
+    }
+
+    function render(data){
+      const { audit, policy, advice } = data;
+
+      // Summary block
+      const riskLvl = audit?.breach_risk === 'low' ? 'ok' : audit?.breach_risk === 'elevated' ? 'bad' : 'warn';
+      const passLvl = policy?.pass ? 'ok' : 'bad';
+      el('summary').innerHTML = `
+        ${badge(`Policy: ${policy?.pass ? 'PASS' : 'FAIL'}`, passLvl)}
+        &nbsp; ${badge(`Risk: ${audit?.breach_risk ?? '-'}`, riskLvl)}
+        &nbsp; ${badge(`Score: ${audit?.score ?? '-'}/4`, audit?.score >=3 ? 'ok':'warn')}
+      `;
+
+      // Audit
+      el('audit').innerHTML = `
+        <div><strong>Score:</strong> ${audit?.score ?? '-'}/4</div>
+        <div><strong>Entropy (bits):</strong> ${audit?.entropy_bits ?? '-'}</div>
+        <div><strong>Weak patterns:</strong> ${(audit?.weak_patterns||[]).join(', ') || 'None detected'}</div>
+        <div><strong>Breach risk:</strong> ${audit?.breach_risk ?? '-'}</div>
+        <div class="muted">${audit?.notes ?? ''}</div>
+      `;
+
+      // Policy
+      el('policy').innerHTML = `
+        <div><strong>Status:</strong> ${policy?.pass ? badge('PASS','ok') : badge('FAIL','bad')}</div>
+        <div><strong>Violations:</strong> ${(policy?.violations||[]).join(', ') || '—'}</div>
+      `;
+
+      // Advice
+      el('advice').innerHTML = `
+        <div>${advice?.summary || '—'}</div>
+        <div class="muted" style="margin-top:6px">Citations: ${(advice?.citations||[]).join(', ') || '—'}</div>
+      `;
+
+      // Raw
+      el('raw').textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function run(){
+      const hint = el('hint').value.trim();
+      const key = el('apikey').value.trim() || 'dev-key';
+      const tel = el('telemetry').checked;
+
+      if(!hint){ el('status').textContent = 'Enter a password idea.'; return; }
+      el('status').innerHTML = '<span class="spinner"></span> Running...';
+
+      try {
+        const res = await fetch('http://localhost:8000/check', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${key}`
+          },
+          body: JSON.stringify({ password_hint: hint, telemetry_ok: tel })
+        });
+        if(!res.ok){
+          const text = await res.text();
+          throw new Error(`HTTP ${res.status}: ${text}`);
+        }
+        const data = await res.json();
+        render(data);
+        el('status').textContent = 'Done.';
+      } catch (err){
+        el('summary').innerHTML = badge('Error','bad');
+        el('audit').textContent = '';
+        el('policy').textContent = '';
+        el('advice').textContent = '';
+        el('raw').textContent = String(err);
+        el('status').textContent = 'Failed.';
+      }
+    }
+
+    el('run').addEventListener('click', run);
+
+    el('copy').addEventListener('click', async ()=>{
+      try {
+        await navigator.clipboard.writeText(el('raw').textContent);
+        el('copyStatus').textContent = 'Copied!';
+        setTimeout(()=> el('copyStatus').textContent = '', 1200);
+      } catch { el('copyStatus').textContent = 'Copy failed'; }
+    });
+  </script>
+</body>
+</html>
