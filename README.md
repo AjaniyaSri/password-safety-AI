@@ -1,16 +1,43 @@
-# Password Safety AI — Starter Repo
+# Password Safety AI — Multi-Agent Prototype
 
-A minimal, graded-ready multi-agent system for your **IT 3041 Agentic AI** assignment.  
-It includes 4 agents (Audit, Educator, Policy, Privacy) and a Coordinator that orchestrates them over HTTP.
+An educational prototype that coordinates several focused services to review password-safety **hints** and provide policy-aware guidance. Built for the IT3041 Agentic AI coursework.
 
-## Quick start
+> **Scope:** This is a demonstrator, not a password manager, breach-detection service, or production-ready security scanner.
 
-1) **Python 3.11+** recommended. Install deps:
+## Architecture
+
+A **Coordinator** service orchestrates four agents over HTTP:
+
+| Service | Purpose | Local port |
+| --- | --- | --- |
+| Coordinator | Request orchestration and combined response | 8000 |
+| Audit | Strength and pattern checks; breach-risk prototype | 8001 |
+| Educator | Password-safety guidance and retrieval-oriented content | 8002 |
+| Policy | Configurable rules from `configs/policy.yaml` | 8003 |
+| Privacy | Sanitization and privacy-related handling | 8004 |
+
+## Stack
+
+**Python**, **FastAPI**, **Pydantic**, **Uvicorn**, and supporting analysis/configuration libraries. The repository includes service modules, local configuration, sample retrieval materials, tests, and a frontend directory.
+
+## Local setup
+
+Use **Python 3.11+** where possible:
+
+```bash
+git clone https://github.com/AjaniyaSri/password-safety-AI.git
+cd password-safety-AI
+python -m venv .venv
+```
+
+Activate the virtual environment for your operating system, then install dependencies:
+
 ```bash
 pip install -r requirements.txt
 ```
 
-2) **Run all services** (each in its own terminal):
+Run each service in a separate terminal:
+
 ```bash
 uvicorn services.audit.main:app --reload --port 8001
 uvicorn services.educator.main:app --reload --port 8002
@@ -19,36 +46,29 @@ uvicorn services.privacy.main:app --reload --port 8004
 uvicorn services.coordinator.main:app --reload --port 8000
 ```
 
-3) **Try an end‑to‑end check**:
+Use only **dummy hints**, never a real password, while testing. Example API request:
+
 ```bash
-curl -H "Authorization: Bearer dev-key"      -X POST http://localhost:8000/check      -H "Content-Type: application/json"      -d '{"password_hint":"correct horse battery staple","telemetry_ok":false}'
+curl -X POST http://localhost:8000/check -H "Authorization: Bearer dev-key" -H "Content-Type: application/json" -d '{"password_hint":"example demo phrase","telemetry_ok":false}'
 ```
 
-## Project structure
-```
-password-safety-ai/
-├─ frontend/ (optional)
-├─ services/
-│  ├─ coordinator/  (orchestrates other agents)
-│  ├─ audit/        (strength, patterns, breach-risk stub)
-│  ├─ educator/     (retrieval + advice)
-│  ├─ policy/       (rules from configs/policy.yaml)
-│  └─ privacy/      (sanitization/PII redaction)
-├─ ir/
-│  ├─ best_practices/  (RAG snippets)
-│  └─ common_passwords.txt
-├─ configs/
-│  └─ policy.yaml
-├─ tests/
-│  └─ test_e2e.py
-├─ docs/
-│  ├─ architecture.md
-│  ├─ sequence-diagram.png (add your own)
-│  └─ commercialization.md
-└─ README.md
+The `dev-key` shown here is for local prototype use only; it is not suitable authentication for a deployed application.
+
+## Structure
+
+```text
+services/   Coordinator, Audit, Educator, Policy, Privacy
+configs/    Policy configuration
+ir/         Retrieval-oriented resources
+docs/       Architecture and project documentation
+tests/      Test files
+frontend/   Frontend source
 ```
 
-## Notes
-- Never store raw passwords. The system treats inputs as **hints** and uses ephemeral processing.
-- Replace the LLM stub in Educator with your preferred model if desired.
-- Add rate‑limiting, HTTPS, and secrets management for deployment.
+## Limitations and future improvements
+
+Some advanced capabilities are placeholders or stubs rather than full implementations. In particular, breach-risk signals and retrieval/LLM behaviour should not be described as independently verified security checks. Production use would require reviewed authentication, HTTPS, rate limiting, secrets management, privacy assessment, and security testing.
+
+## Author
+
+**Ajaniya Sri** — [GitHub](https://github.com/AjaniyaSri) · [Portfolio](https://sris-portfolio-six.vercel.app)
